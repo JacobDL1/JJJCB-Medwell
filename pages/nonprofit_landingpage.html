@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Non-Profit Dashboard | P3</title>
     <link rel="stylesheet" href="../css/P3_styling.css">
+
 </head>
 <body class="dashboard-page">
     <div class="content-wrap">
@@ -52,6 +53,7 @@
                 <section id="prevention-tab" class="tab-content" role="tabpanel">
                     <h1>See All Your Prevention Materials</h1>
                     <p>Manage your prevention materials</p>
+                    <div id="nonprofit-material-list"></div>
                 </section>
               
                 <section id="reporting-tab" class="tab-content" role="tabpanel">
@@ -60,20 +62,58 @@
                 </section>
 
                 <section id="event-creation-tab" class="tab-content" role="tabpanel">
-                    <h1>Create an Event</h1>
-                    <form id="event-creation-form">
-                        <p><label>Event name: <input id="title" required></label></p>
-                        <p><label>Date and time: <input type="datetime-local" id="event-date" required></label></p>
-                        <p><label>Location: <input id="location" required></label></p>
-                        <p><label>Sponsor (Optional): <select id="sponsor-org"> <option value="">No Sponsor</option></select></label></p>
-                        <p><label>Description: <textarea id="description"></textarea></label></p>
-                        <p id="event-message"></p>
-                        <button type="submit" class="form-button">Create Event</button>
-                    </form>
+                    <h1>Create</h1>
+                    <p>Choose whether you want to create an event or share learning materials.</p>
+
+                    <div class="sub-tabs">
+                        <div class="sub-tab-buttons">
+                            <button type="button" class="sub-tab active" data-panel="create-event-panel">
+                                Event
+                            </button>
+                            <button type="button" class="sub-tab" data-panel="create-material-panel">
+                                Learning Material
+                            </button>
+                        </div>
+
+                        <!-- CREATE EVENT -->
+                        <div id="create-event-panel" class="sub-tab-panel">
+                            <form id="event-creation-form">
+                                <p><label>Event name: <input id="title" required></label></p>
+                                <p><label>Date and time: <input type="datetime-local" id="event-date" required></label></p>
+                                <p><label>Location: <input id="location" required></label></p>
+                                <p><label>Sponsor (Optional): <select id="sponsor-org"> <option value="">No Sponsor</option></select></label></p>
+                                <p><label>Description: <textarea id="description"></textarea></label></p>
+                                <p id="event-message"></p>
+                                <button type="submit" class="form-button">Create Event</button>
+                            </form>
+                        </div>
+
+                        <!-- CREATE LEARNING MATERIAL -->
+                        <div id="create-material-panel" class="sub-tab-panel" hidden>
+                            <form id="material-creation-form">
+                                <p><label>Topic / Title: <input id="material-title" required></label></p>
+                                <p>
+                                    <label>Upload a file (Optional):
+                                        <input type="file" id="material-file"
+                                               accept="application/pdf,image/*,video/*,.doc,.docx,.ppt,.pptx,.txt">
+                                        <small class="file-hint">PDF, image, video, Word, PowerPoint, or text file. Max 50 MB.</small>
+                                    </label>
+                                </p>
+                                <p><label>Description: <textarea id="material-description" required></textarea></label></p>
+                                <p id="material-message"></p>
+                                <button type="submit" class="form-button">Post Learning Material</button>
+                            </form>
+                        </div>
+                    </div>
                 </section>
             </main>
         </div>
     </div>
+
+        <!-- This is the script for auth check, settings, tab switching, events, sponsors and the event form.
+        Supabase calls for learning materials.
+        Display and form logic.
+        -->
 
         <script type="module">
         import { supabase } from '../js/supabaseClient.js';
@@ -201,6 +241,282 @@
                 e.target.reset();
                 
                 loadMyEvents(); // Refresh the list instantly
+            });
+
+            /* **********************************
+               LEARNING MATERIALS
+               ********************************** */
+
+            // Set this to true once there is a 'learning_materials' table and a 'learning-materials' storage bucket.
+            // While false, posts are kept in memory only (they disappear on refresh)
+            // this is for testing, so the frontend can be tested.
+            const MATERIALS_BACKEND_READY = false;
+
+            const MATERIALS_TABLE = 'learning_materials';
+            const MATERIALS_BUCKET = 'learning-materials';
+            const MAX_FILE_MB = 50;
+
+            const materialList = document.getElementById('nonprofit-material-list');
+            let previewMaterials = []; // used only while MATERIALS_BACKEND_READY is false
+
+            // ---- Data functions (the only part that talks to Supabase) ----
+
+            async function fetchMaterials() {
+                if (!MATERIALS_BACKEND_READY) return { data: previewMaterials, error: null };
+
+                return await supabase
+                    .from(MATERIALS_TABLE)
+                    .select('id, title, description, file_url, file_path, file_name, file_type, created_at')
+                    .eq('nonprofit_id', user.id)
+                    .order('created_at', { ascending: false });
+            }
+
+            async function createMaterial({ title, description, file }) {
+                if (!MATERIALS_BACKEND_READY) {
+                    previewMaterials.unshift({
+                        id: crypto.randomUUID(),
+                        title,
+                        description,
+                        file_url: file ? URL.createObjectURL(file) : null,
+                        file_path: null,
+                        file_name: file ? file.name : null,
+                        file_type: file ? file.type : null,
+                        created_at: new Date().toISOString()
+                    });
+                    return { error: null };
+                }
+
+                let file_url = null, file_path = null;
+
+                // 1. Upload the file first (if there is one)
+                if (file) {
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                    file_path = `${user.id}/${Date.now()}-${safeName}`;
+
+                    const { error: uploadError } = await supabase.storage
+                        .from(MATERIALS_BUCKET)
+                        .upload(file_path, file, { contentType: file.type });
+
+                    if (uploadError) return { error: uploadError };
+
+                    const { data } = supabase.storage.from(MATERIALS_BUCKET).getPublicUrl(file_path);
+                    file_url = data.publicUrl;
+                }
+
+                // 2. Save the post
+                const { error } = await supabase.from(MATERIALS_TABLE).insert({
+                    nonprofit_id: user.id,
+                    title,
+                    description,
+                    file_url,
+                    file_path,
+                    file_name: file ? file.name : null,
+                    file_type: file ? file.type : null
+                });
+
+                // If the row failed to save, remove the uploaded file so it isn't orphaned (stray file basically)
+                if (error && file_path) {
+                    await supabase.storage.from(MATERIALS_BUCKET).remove([file_path]);
+                }
+
+                return { error };
+            }
+
+            async function deleteMaterial(material) {
+                if (!MATERIALS_BACKEND_READY) {
+                    if (material.file_url) URL.revokeObjectURL(material.file_url);
+                    previewMaterials = previewMaterials.filter(m => m.id !== material.id);
+                    return { error: null };
+                }
+
+                const { error } = await supabase
+                    .from(MATERIALS_TABLE)
+                    .delete()
+                    .eq('id', material.id)
+                    .eq('nonprofit_id', user.id);
+
+                if (error) return { error };
+
+                if (material.file_path) {
+                    const { error: storageError } = await supabase.storage
+                        .from(MATERIALS_BUCKET)
+                        .remove([material.file_path]);
+                    if (storageError) console.error('Post removed, but file could not be deleted:', storageError);
+                }
+
+                return { error: null };
+            }
+
+            // ---- Rendering ----
+
+            function setPreventionEmptyState(show) {
+                // design.js adds this empty state box to the Prevention tab
+                const emptyState = document.querySelector('#prevention-tab .empty-state');
+                if (emptyState) emptyState.hidden = !show;
+            }
+
+            function buildAttachment(material) {
+                if (!material.file_url) return null;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'material-attachment';
+                const type = material.file_type || '';
+
+                if (type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = material.file_url;
+                    img.alt = material.title;
+                    wrap.append(img);
+                } else if (type.startsWith('video/')) {
+                    const video = document.createElement('video');
+                    video.src = material.file_url;
+                    video.controls = true;
+                    wrap.append(video);
+                } else {
+                    const link = document.createElement('a');
+                    link.href = material.file_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = '📎 ' + (material.file_name || 'View attachment');
+                    wrap.append(link);
+                }
+                return wrap;
+            }
+
+            function buildMenu(material) {
+                const menu = document.createElement('div');
+                menu.className = 'material-menu';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'material-menu-btn';
+                btn.textContent = '⋮';
+                btn.setAttribute('aria-label', 'Options for ' + material.title);
+                btn.setAttribute('aria-haspopup', 'true');
+                btn.setAttribute('aria-expanded', 'false');
+
+                const dropdown = document.createElement('div');
+                dropdown.className = 'material-menu-dropdown';
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.textContent = 'Remove';
+
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const willOpen = !dropdown.classList.contains('show');
+                    closeAllMaterialMenus();
+                    dropdown.classList.toggle('show', willOpen);
+                    btn.setAttribute('aria-expanded', String(willOpen));
+                });
+
+                removeBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    closeAllMaterialMenus();
+                    if (!confirm(`Remove "${material.title}"? This cannot be undone.`)) return;
+
+                    removeBtn.disabled = true;
+                    const { error } = await deleteMaterial(material);
+                    if (error) {
+                        console.error(error);
+                        alert('Could not remove this post: ' + error.message);
+                        removeBtn.disabled = false;
+                        return;
+                    }
+                    loadMyMaterials();
+                });
+
+                dropdown.append(removeBtn);
+                menu.append(btn, dropdown);
+                return menu;
+            }
+
+            function closeAllMaterialMenus() {
+                document.querySelectorAll('.material-menu-dropdown.show').forEach(d => d.classList.remove('show'));
+                document.querySelectorAll('.material-menu-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            }
+
+            // Close menus when clicking anywhere else or by pressing escape
+            document.addEventListener('click', closeAllMaterialMenus);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeAllMaterialMenus();
+            });
+
+            async function loadMyMaterials() {
+                materialList.textContent = 'Loading learning materials...';
+                setPreventionEmptyState(false);
+
+                const { data: materials, error } = await fetchMaterials();
+
+                if (error) {
+                    console.error(error);
+                    materialList.textContent = 'Could not load your learning materials.';
+                    return;
+                }
+                if (materials.length === 0) {
+                    materialList.textContent = '';
+                    setPreventionEmptyState(true);
+                    return;
+                }
+
+                materialList.innerHTML = '';
+                for (const m of materials) {
+                    const card = document.createElement('div');
+                    card.className = 'post-card material-card';
+
+                    const title = document.createElement('h3'); title.textContent = m.title;
+                    const date = document.createElement('p'); date.className = 'material-date';
+                    date.textContent = 'Posted ' + new Date(m.created_at).toLocaleDateString();
+                    const desc = document.createElement('p'); desc.className = 'material-description';
+                    desc.textContent = m.description || '';
+
+                    card.append(buildMenu(m), title, date, desc);
+                    const attachment = buildAttachment(m);
+                    if (attachment) card.append(attachment);
+
+                    materialList.append(card);
+                }
+            }
+
+            loadMyMaterials();
+
+            // ---- Create learning material form ----
+
+            document.getElementById('material-creation-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const response = document.getElementById('material-message');
+                const submitBtn = e.target.querySelector('button[type="submit"]');
+                const file = document.getElementById('material-file').files[0] || null;
+
+                if (file && file.size > MAX_FILE_MB * 1024 * 1024) {
+                    response.style.color = 'red';
+                    response.textContent = `File is too large. Max size is ${MAX_FILE_MB} MB.`;
+                    return;
+                }
+
+                response.style.color = '';
+                response.textContent = file ? 'Uploading and posting...' : 'Posting...';
+                submitBtn.disabled = true;
+
+                const { error } = await createMaterial({
+                    title: document.getElementById('material-title').value.trim(),
+                    description: document.getElementById('material-description').value.trim(),
+                    file
+                });
+
+                submitBtn.disabled = false;
+
+                if (error) {
+                    response.style.color = 'red';
+                    response.textContent = error.message;
+                    return;
+                }
+
+                response.style.color = 'green';
+                response.textContent = 'Learning material posted! You can see it in the Prevention tab.';
+                e.target.reset();
+
+                loadMyMaterials();
             });
         }
 
