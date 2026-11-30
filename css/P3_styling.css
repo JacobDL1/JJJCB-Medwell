@@ -886,6 +886,48 @@ textarea {
     color: var(--ink);
 }
 
+/* Sponsor page specific CSS */
+.sponsor-page { --sponsor-card: #fff; --sponsor-soft: #eef6f5; }
+.sponsor-page.dark-mode { --sponsor-card: #182f39; --sponsor-soft: #203b45; }
+.sponsor-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.sponsor-hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:32px; background:linear-gradient(120deg,#102f3b,#176268); border-radius:20px; color:white; }
+.sponsor-hero .eyebrow { color:#9fe1d7; }
+.sponsor-hero h1 { font-size:clamp(26px,4vw,40px); line-height:1.15; margin:10px 0; }
+.sponsor-hero p { color:#d4e9e9; margin:0; max-width:600px; }
+.sponsor-org { border:1px solid #ffffff55; border-radius:14px; padding:18px; min-width:170px; overflow-wrap:anywhere; }
+.sponsor-org small,.sponsor-org strong { display:block; }
+.sponsor-org small { color:#b9e9e2; font-size:10px; letter-spacing:1.4px; }
+.sponsor-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:24px 0; }
+.sponsor-stats article,.sponsor-card { padding:22px; background:var(--sponsor-card); border:1px solid var(--line); border-radius:15px; overflow-wrap:anywhere; }
+.sponsor-stats span,.sponsor-stats small,.sponsor-muted { color:var(--muted); font-size:13px; }
+.sponsor-stats strong { display:block; font-size:36px; color:var(--teal); line-height:1.3; margin:7px 0; }
+.sponsor-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
+.sponsor-heading p { margin:0; color:var(--muted); }
+.sponsor-primary,.sponsor-secondary { border-radius:9px; padding:10px 16px; font-weight:650; font-size:14px; border:1px solid var(--line); }
+.sponsor-primary { background:#087e83; color:white; border-color:#087e83; }
+.sponsor-secondary { background:var(--sponsor-card); color:var(--ink); }
+.sponsor-primary:disabled,.sponsor-secondary:disabled { opacity:.5; cursor:not-allowed; }
+.sponsor-filters { display:grid; grid-template-columns:2fr 1fr; gap:14px; }
+.sponsor-filters label { display:grid; gap:5px; font-weight:600; font-size:13px; }
+.sponsor-filters input,.sponsor-filters select { width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--sponsor-card); font:inherit; }
+.sponsor-event-list,.sponsor-report-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.sponsor-event h2,.sponsor-card h2 { font-size:18px; margin:10px 0; }
+.sponsor-event p { color:var(--muted); margin:7px 0; font-size:14px; }
+.sponsor-badge { display:inline-block; font-size:12px; font-weight:700; background:var(--sponsor-soft); color:var(--teal); padding:4px 10px; border-radius:20px; }
+.sponsor-note { background:var(--sponsor-soft); border-radius:10px; padding:14px; margin:20px 0; }
+.sponsor-bar { margin:16px 0; }
+.sponsor-bar-label { display:flex; justify-content:space-between; font-size:13px; gap:10px; }
+.sponsor-bar-track { background:var(--line); height:10px; border-radius:10px; overflow:hidden; margin-top:6px; }
+.sponsor-bar-fill { background:var(--teal); height:100%; border-radius:10px; }
+.sponsor-table { overflow-x:auto; }
+.sponsor-table table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; }
+.sponsor-table caption { font-weight:700; text-align:left; padding:12px 0; }
+.sponsor-table th,.sponsor-table td { border-bottom:1px solid var(--line); padding:12px 8px; }
+.sponsor-table th { color:var(--muted); white-space:nowrap; }
+.sponsor-footer { color:var(--muted); text-align:center; font-size:12px; margin-top:32px; }
+.sponsor-page [hidden] { display:none !important; }
+@media(max-width:780px){.sponsor-stats {grid-template-columns:repeat(2,minmax(0,1fr));}.sponsor-hero {align-items:flex-start;flex-direction:column;}.sponsor-event-list,.sponsor-report-grid {grid-template-columns:1fr;}.sponsor-page header {height:auto; min-height:90px; flex-wrap:wrap; gap:12px; padding:15px 5%;}.sponsor-page .header-note {display:none;}}
+@media(max-width:440px){.sponsor-filters {grid-template-columns:1fr;}.sponsor-stats article {padding:14px;}.sponsor-hero {padding:22px;}.sponsor-page section.tab-content {padding:18px;}}
 /* ******
    Learning materials (Non-Profit Prevention and Create tabs)
    ****** */

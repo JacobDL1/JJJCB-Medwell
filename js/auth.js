@@ -17,7 +17,7 @@ export async function checkUserRole(requiredRole) {
     // Check the database role
     const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, org_id')
         .eq('user_id', user.id)
         .single();
 

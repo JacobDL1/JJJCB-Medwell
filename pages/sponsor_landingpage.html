@@ -1,84 +1,57 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sponsor Landing Page</title>
+    <title>Sponsor Dashboard | P3 Medwell</title>
     <link rel="stylesheet" href="../css/P3_styling.css">
 </head>
-<body>
-    <div class = "content-wrap">
-        <!-- Puts a static banner accros the top of the screen -->
-        <header>
-            <div class = "P3_banner">P3</div>
-        </header>
-
-        <!-- class made to resolve issue with side border extending into banner -->
-        <div class = "below-banner-content-wrap">
-            <!-- Creates tabs for landing page navigation -->
-            <nav class="tabs" role="tablist">
-                <button class = "nav-tab active" role = "tab" data-target = "sponsored-events-tab">Events</button>
-                <button class = "nav-tab" role = "tab" data-target = "reporting-tab">Reporting</button>
+<body class="dashboard-page sponsor-page">
+    <header>
+        <a class="P3_banner" href="sponsor_landingpage.html"><span class="brand-mark">P3<span>+</span></span><span>Medwell<span class="brand-sub">PARTICIPATE. PREVENT. PROGRESS.</span></span></a>
+        <span class="header-note">Sponsor Portal</span>
+        <div class="sponsor-actions"><button type="button" class="theme-toggle">Dark mode</button><button type="button" class="settings-btn" id="logout-btn">Sign out</button></div>
+    </header>
+    <div class="below-banner-content-wrap">
+        <div class="sponsor-hero">
+            <div><span class="eyebrow">Sponsor Portal</span><h1>Invest in healthier communities.</h1><p>Monitor the initiatives your organization supports and understand your sponsorship activity.</p></div>
+            <div class="sponsor-org"><small>YOUR ORGANIZATION</small><strong id="org-name">Loading…</strong></div>
+        </div>
+        <p id="sponsor-status" role="status" class="sponsor-muted">Verifying your account…</p>
+        <div id="sponsor-dashboard" hidden>
+            <div class="sponsor-stats">
+                <article><span>Sponsored events</span><strong id="total-count">—</strong><small>All assigned events</small></article>
+                <article><span>Upcoming events</span><strong id="upcoming-count">—</strong><small>Scheduled for the future</small></article>
+                <article><span>Past events</span><strong id="past-count">—</strong><small>Scheduled date has passed</small></article>
+                <article><span>Potential points</span><strong id="points-count">—</strong><small>Sum of event point values</small></article>
+            </div>
+            <nav class="tabs" role="tablist" aria-label="Sponsor dashboard">
+                <button class="nav-tab active" role="tab" data-target="sponsored-events-tab">Sponsored events</button>
+                <button class="nav-tab" role="tab" data-target="reporting-tab">Reporting</button>
             </nav>
-        
-            <!-- Content of each tab -->
             <main>
-                <section id = "sponsored-events-tab" class = "tab-content active" role = "tabpanel">
-                    <h1>See All Your Sponsored Events</h1>
-                    <p>Manage your sponsored events</p>
+                <section id="sponsored-events-tab" class="tab-content active" role="tabpanel" data-populated>
+                    <div class="sponsor-heading"><div><h1>Your sponsored events</h1><p>Explore events connected to your organization.</p></div><button class="sponsor-secondary" id="refresh-events" type="button">Refresh events</button></div>
+                    <div class="sponsor-filters">
+                        <label>Search events<input type="search" id="event-search" placeholder="Search name or location"></label>
+                        <label>Event timing<select id="event-filter"><option value="all">All events</option><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="unscheduled">Unscheduled</option></select></label>
+                    </div>
+                    <p id="event-count" class="sponsor-muted" aria-live="polite"></p><div id="sponsor-event-list" class="sponsor-event-list"></div>
                 </section>
-                
-                <section id = "reporting-tab" class = "tab-content" role = "tabpanel">
-                    <h1>Reporting Dashboard</h1>
-                    <p>Review data and statistics from your events</p>
+                <section id="reporting-tab" class="tab-content" role="tabpanel" data-populated>
+                    <div class="sponsor-heading"><div><h1>Sponsorship reporting</h1><p>Review activity and download an event report.</p></div><button type="button" class="sponsor-primary" id="export-report" disabled>Download CSV</button></div>
+                    <div class="sponsor-report-grid">
+                        <article class="sponsor-card"><h2>Event breakdown</h2><p class="sponsor-muted">By scheduled event date.</p><div id="event-breakdown"></div></article>
+                        <article class="sponsor-card"><h2>Monthly activity</h2><p class="sponsor-muted">Events by scheduled month.</p><div id="monthly-activity"></div></article>
+                    </div>
+                    <p class="sponsor-note">Event counts and potential points come from assigned events, not verified attendance, earned points, or financial contributions.</p>
+                    <div class="sponsor-table"><table><caption>Sponsored events report</caption><thead><tr><th>Event</th><th>Date</th><th>Location</th><th>Timing</th><th>Points</th></tr></thead><tbody id="report-rows"></tbody></table></div>
                 </section>
             </main>
         </div>
+        <footer class="sponsor-footer">P3 Medwell · Participate. Prevent. Progress.</footer>
     </div>
-
-    <!-- Makes buttons functional -->
-    <script>
-        const tab_buttons = document.querySelectorAll('.nav-tab');
-        const tab_contents = document.querySelectorAll('.tab-content');
-
-        tab_buttons.forEach(butn =>
-        {
-            butn.addEventListener('click', () =>
-            {
-                tab_buttons.forEach(btn => btn.classList.remove('active'));
-                tab_contents.forEach(cont => cont.classList.remove('active'));
-
-                butn.classList.add('active');
-                document.getElementById(butn.dataset.target).classList.add('active');
-            });
-        });
-    </script>
-
-    <!-- Makes sure only verified users can access associated account type pages -->
-    <script type="module">
-        import { supabase } from '../js/supabaseClient.js'
-    
-        const REQUIRED_TYPE = 'sponsor'
-    
-        const { data: { session } } = await supabase.auth.getSession()
-    
-        if (!session)
-        {
-            window.location.href = '../index.html'
-        }
-        else
-        {
-            const { data: profile, error: profileError } = await supabase
-                .from('profiles')
-                .select('role')
-                .eq('user_id', session.user.id)
-                .single()
-    
-            if (error || !profile || profile.role !== 'sponsor')
-            {
-                window.location.href = '../index.html'
-            }
-        }
-    </script>
+    <script src="../js/design.js" defer></script>
+    <script type="module" src="../js/sponsor.js"></script>
 </body>
 </html>
