@@ -250,7 +250,7 @@
             // Set this to true once there is a 'learning_materials' table and a 'learning-materials' storage bucket.
             // While false, posts are kept in memory only (they disappear on refresh)
             // this is for testing, so the frontend can be tested.
-            const MATERIALS_BACKEND_READY = false;
+            const MATERIALS_BACKEND_READY = true;
 
             const MATERIALS_TABLE = 'learning_materials';
             const MATERIALS_BUCKET = 'learning-materials';
@@ -274,7 +274,7 @@
             async function createMaterial({ title, description, file }) {
                 if (!MATERIALS_BACKEND_READY) {
                     previewMaterials.unshift({
-                        id: crypto.randomUUID(),
+                        id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(),
                         title,
                         description,
                         file_url: file ? URL.createObjectURL(file) : null,
