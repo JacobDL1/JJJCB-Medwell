@@ -218,6 +218,7 @@ const emptyMessages = {
 document
   .querySelectorAll('.dashboard-page section.tab-content')
   .forEach((panel) => {
+    if (panel.hasAttribute('data-populated')) return;
     
     if (
     panel.id === 'event-creation-tab' || 
