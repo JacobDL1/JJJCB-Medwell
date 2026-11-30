@@ -268,6 +268,76 @@
             }
         }
 
+            async function loadPreventionResources() {
+                const resourceList = document.getElementById('prevention-resources');
+                if (!resourceList) return;
+
+                resourceList.textContent = 'Loading resources...';
+
+                const { data: materials, error } = await supabase
+                    .from('learning_materials')
+                    .select(`
+                        id, title, description, file_url, file_name, file_type, created_at,
+                        organizations:org_id ( org_name )
+                    `)
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.error(error);
+                    resourceList.textContent = 'Could not load prevention resources.';
+                    return;
+                }
+                if (materials.length === 0) {
+                    resourceList.textContent = 'No prevention resources available yet.';
+                    return;
+                }
+
+                resourceList.innerHTML = '';
+                
+                for (const m of materials) {
+                    const card = document.createElement('div');
+                    card.className = 'post-card';
+
+                    const title = document.createElement('h3'); 
+                    title.textContent = m.title;
+                    
+                    const org = document.createElement('p');
+                    org.textContent = 'Provided by: ' + (m.organizations?.org_name || 'Unknown Organization');
+
+                    const desc = document.createElement('p'); 
+                    desc.textContent = m.description;
+
+                    card.append(title, org, desc);
+
+                    if (m.file_url) {
+                        const attachmentWrap = document.createElement('div');
+                        attachmentWrap.className = 'material-attachment';
+
+                        if (m.file_type?.startsWith('image/')) {
+                            const img = document.createElement('img');
+                            img.src = m.file_url;
+                            attachmentWrap.append(img);
+                        } else if (m.file_type?.startsWith('video/')) {
+                            const video = document.createElement('video');
+                            video.src = m.file_url;
+                            video.controls = true;
+                            attachmentWrap.append(video);
+                        } else {
+                            const link = document.createElement('a');
+                            link.href = m.file_url;
+                            link.target = '_blank';
+                            link.rel = 'noopener';
+                            link.textContent = '📎 View Resource (' + (m.file_name || 'Attachment') + ')';
+                            attachmentWrap.append(link);
+                        }
+                        
+                        card.append(attachmentWrap);
+                    }
+
+                    resourceList.append(card);
+                }
+            }
+        loadPreventionResources();
         init();
     </script>
 
